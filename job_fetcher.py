@@ -1,4 +1,5 @@
 def fetch_jobs(keyword, location=None, limit=20):
+    """Return filtered demo listings; this module does not call a live jobs API."""
     mock_jobs = [
         {
             "title": "AI Engineer",
