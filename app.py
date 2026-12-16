@@ -30,6 +30,8 @@ with st.sidebar:
 
 st.title("📄 Resume & Job Match Agent")
 
+st.info("Demo mode: the current job fetcher uses a small hard-coded sample dataset, not live job listings. Similarity scores are text comparisons, not hiring probabilities or ATS scores.")
+
 resume = st.file_uploader("Upload your Resume (PDF)", type=["pdf"])
 
 if resume:
@@ -60,7 +62,7 @@ if resume:
                     st.markdown(f"📍 {job['candidate_required_location']}")
                     st.write(job['description'][:300] + "...")
                 with col2:
-                    st.markdown(f"**Match:** {sim*100:.1f}%")
+                    st.markdown(f"**Text similarity:** {sim*100:.1f}%")
                     st.markdown(f"[Apply Here]({job.get('url', '#')})")
                 st.markdown("---")
 
