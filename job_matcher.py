@@ -1,20 +1,45 @@
-import random
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
 
 def match_jobs(resume_text, jobs):
-    matched_jobs = []
-    for job in jobs:
-        # If job title words appear in resume, give a high match score, else random lower
-        title_words = set(job.get('title', '').lower().split())
-        resume_words = set(resume_text.lower().split())
+    """Rank jobs by deterministic TF-IDF similarity to the resume text.
 
-        if title_words.intersection(resume_words):
-            similarity = random.uniform(0.8, 1.0)  # 80% to 100% match
-        else:
-            similarity = random.uniform(0.3, 0.7)  # lower match score
+    The score is a text-similarity measure, not a probability of getting hired
+    or an ATS score.
+    """
+    if not jobs:
+        return []
 
-        job['similarity'] = similarity
-        matched_jobs.append(job)
+    resume = (resume_text or "").strip()
+    job_documents = [
+        " ".join(
+            str(job.get(field, "") or "")
+            for field in ("title", "description")
+        ).strip()
+        for job in jobs
+    ]
 
-    # Sort descending by similarity
-    matched_jobs.sort(key=lambda x: x['similarity'], reverse=True)
-    return matched_jobs
+    if not resume:
+        scores = [0.0] * len(jobs)
+    else:
+        vectorizer = TfidfVectorizer(stop_words="english")
+        try:
+            matrix = vectorizer.fit_transform([resume] + job_documents)
+            scores = cosine_similarity(matrix[0:1], matrix[1:]).ravel()
+        except ValueError:
+            # Empty or token-free text should produce zero similarity rather
+            # than failing the complete Streamlit request.
+            scores = [0.0] * len(jobs)
+
+    ranked_jobs = []
+    for job, score in zip(jobs, scores):
+        result = dict(job)
+        result["similarity"] = float(score)
+        ranked_jobs.append(result)
+
+    return sorted(
+        ranked_jobs,
+        key=lambda item: item["similarity"],
+        reverse=True,
+    )
